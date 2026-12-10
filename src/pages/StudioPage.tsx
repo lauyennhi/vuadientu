@@ -39,6 +39,7 @@ import {
 } from '../context/ArticlesContext'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
+import { useMarginalia } from '../context/MarginaliaContext'
 import { useRouter } from '../context/RouterContext'
 import { categoriesMeta, siteContent } from '../data/siteContent'
 import type {
@@ -153,6 +154,12 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
     importBackupJson,
     getNextIndex,
   } = useArticles()
+  const {
+    notes: marginaliaNotes,
+    pendingCount: pendingMarginaliaCount,
+    approveNote,
+    deleteNote,
+  } = useMarginalia()
 
   const initialArticle = initialEditSlug
     ? allArticles.find((a) => a.slug === initialEditSlug)
@@ -796,6 +803,71 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
                       </button>
                     )
                   })
+                )}
+              </div>
+            </div>
+
+            {/* Marginalia Moderation Queue */}
+            <div>
+              <div className="mb-2.5 flex items-center justify-between text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-muted">
+                <span>GHI CHÚ BÊN LỀ ({marginaliaNotes.length})</span>
+                {pendingMarginaliaCount > 0 ? (
+                  <span className="rounded bg-ink-primary px-1.5 py-0.5 text-[9.5px] text-paper">
+                    {pendingMarginaliaCount} CHỜ DUYỆT
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="editorial-scroll max-h-[340px] divide-y divide-hairline overflow-y-auto rounded-md border border-hairline bg-paper">
+                {marginaliaNotes.length === 0 ? (
+                  <div className="px-4 py-6 text-center text-[12.5px] leading-[1.6] text-ink-muted">
+                    Chưa có ghi chú bên lề nào từ người đọc.
+                  </div>
+                ) : (
+                  marginaliaNotes.map((m) => (
+                    <div key={m.id} className="space-y-2 p-3.5 text-[12.5px]">
+                      <div className="flex items-center justify-between gap-2 text-[10.5px] text-ink-muted">
+                        <span className="truncate font-medium text-ink-primary">
+                          {m.authorName}
+                        </span>
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 text-[9.5px] uppercase ${
+                            m.status === 'approved'
+                              ? 'bg-surface text-ink-muted'
+                              : 'border border-ink-primary text-ink-primary'
+                          }`}
+                        >
+                          {m.status === 'approved' ? 'Đã hiện' : 'Chờ duyệt'}
+                        </span>
+                      </div>
+
+                      <div className="line-clamp-2 border-l-2 border-hairline pl-2 text-[11.5px] italic text-ink-muted">
+                        “{m.selectedText}”
+                      </div>
+
+                      <p className="leading-relaxed text-ink-body">{m.note}</p>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        {m.status === 'pending' ? (
+                          <button
+                            id={`approve-marginalia-${m.id}`}
+                            type="button"
+                            onClick={() => approveNote(m.id)}
+                            className="cursor-pointer rounded bg-ink-primary px-2.5 py-1 text-[11px] font-medium text-paper hover:bg-ink-body"
+                          >
+                            Duyệt hiện lên lề
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => deleteNote(m.id)}
+                          className="cursor-pointer rounded border border-hairline px-2 py-1 text-[11px] text-ink-muted hover:border-ink-primary hover:text-ink-primary"
+                        >
+                          Xóa
+                        </button>
+                      </div>
+                    </div>
+                  ))
                 )}
               </div>
             </div>

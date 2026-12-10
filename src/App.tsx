@@ -7,6 +7,7 @@ import { Header } from './components/Header'
 import { ArticlesProvider } from './context/ArticlesContext'
 import { AuthProvider } from './context/AuthContext'
 import { LanguageProvider } from './context/LanguageContext'
+import { MarginaliaProvider } from './context/MarginaliaContext'
 import { RouterProvider, useRouter } from './context/RouterContext'
 import { AboutPage } from './pages/AboutPage'
 import { ArticleDetailPage } from './pages/ArticleDetailPage'
@@ -67,9 +68,11 @@ export default function App() {
       <LanguageProvider>
         <AuthProvider>
           <ArticlesProvider>
-            <RouterProvider>
-              <AppShell />
-            </RouterProvider>
+            <MarginaliaProvider>
+              <RouterProvider>
+                <AppShell />
+              </RouterProvider>
+            </MarginaliaProvider>
           </ArticlesProvider>
         </AuthProvider>
       </LanguageProvider>

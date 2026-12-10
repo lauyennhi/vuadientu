@@ -2,9 +2,14 @@ import { motion, useScroll, useSpring } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Check, Link2, PenLine } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CalloutBox } from '../components/CalloutBox'
+import {
+  MarginaliaComposer,
+  MarginaliaMarginRail,
+} from '../components/MarginaliaLayer'
 import { NotionToggle } from '../components/NotionToggle'
 import { PageTransition } from '../components/PageTransition'
 import { PullQuote } from '../components/PullQuote'
+import { SlowReadNote } from '../components/SlowReadNote'
 import { useArticles } from '../context/ArticlesContext'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
@@ -62,6 +67,10 @@ export function ArticleDetailPage({ slug }: ArticleDetailPageProps) {
   const { allArticles, publishedArticles } = useArticles()
   const { isAuthor } = useAuth()
   const articleRef = useRef<HTMLElement>(null)
+  const proseRef = useRef<HTMLDivElement>(null)
+  const [externalQuoteToNote, setExternalQuoteToNote] = useState<string | null>(
+    null
+  )
 
   const visibleList = isAuthor ? allArticles : publishedArticles
   const currentIndex = visibleList.findIndex((a) => a.slug === slug)
@@ -299,6 +308,11 @@ export function ArticleDetailPage({ slug }: ArticleDetailPageProps) {
           ) : null}
         </header>
 
+        {/* Modest 10-second summary trigger & folded-corner slow-read note */}
+        <div className={`mx-auto ${headerMaxWidth}`}>
+          <SlowReadNote slug={article.slug} />
+        </div>
+
         {/* Mobile / Tablet Collapsible TOC */}
         {tocItems.length > 0 ? (
           <div className={`mx-auto mt-6 ${headerMaxWidth} xl:hidden`}>
@@ -384,6 +398,7 @@ export function ArticleDetailPage({ slug }: ArticleDetailPageProps) {
 
           {/* Centered Editorial Prose */}
           <div
+            ref={proseRef}
             style={{ lineHeight: customLineHeight }}
             className={`mx-auto w-full text-[17px] text-ink-body ${headerMaxWidth}`}
           >
@@ -560,12 +575,31 @@ export function ArticleDetailPage({ slug }: ArticleDetailPageProps) {
                 <div className="hidden sm:block" />
               )}
             </nav>
+            {/* Mobile / Tablet Marginalia Section */}
+            <div className="mt-12 border-t border-hairline pt-8 xl:hidden">
+              <MarginaliaMarginRail
+                articleSlug={article.slug}
+                onRequestAddToQuote={(q) => setExternalQuoteToNote(q)}
+              />
+            </div>
           </div>
 
-          {/* Right symmetry column for balanced centered reading */}
-          <div className="hidden xl:block" aria-hidden="true" />
+          {/* Right Sticky Marginalia Margin Column (Desktop) */}
+          <aside className="hidden xl:block xl:sticky xl:top-28 xl:self-start">
+            <MarginaliaMarginRail
+              articleSlug={article.slug}
+              onRequestAddToQuote={(q) => setExternalQuoteToNote(q)}
+            />
+          </aside>
         </div>
       </article>
+
+      <MarginaliaComposer
+        articleSlug={article.slug}
+        proseContainerRef={proseRef}
+        externalQuoteToNote={externalQuoteToNote}
+        onClearExternalQuote={() => setExternalQuoteToNote(null)}
+      />
     </PageTransition>
   )
 }

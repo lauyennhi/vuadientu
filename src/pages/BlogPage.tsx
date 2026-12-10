@@ -1,9 +1,10 @@
 import { motion } from 'framer-motion'
-import { Search, X } from 'lucide-react'
+import { Bookmark, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PageTransition } from '../components/PageTransition'
 import { useArticles } from '../context/ArticlesContext'
 import { useLanguage } from '../context/LanguageContext'
+import { useMarginalia } from '../context/MarginaliaContext'
 import { useRouter } from '../context/RouterContext'
 import { categoriesMeta, getCategoryMeta, siteContent } from '../data/siteContent'
 import { EDITORIAL_EASE, fadeUpItem, staggerContainer } from '../lib/motion'
@@ -13,6 +14,7 @@ export function BlogPage() {
   const { lang, t } = useLanguage()
   const { blogCategory, setBlogCategory, navigate } = useRouter()
   const { publishedArticles: articles } = useArticles()
+  const { isBookmarked } = useMarginalia()
   const [searchQuery, setSearchQuery] = useState('')
 
   const categoryCounts = useMemo(() => {
@@ -260,7 +262,15 @@ export function BlogPage() {
                             <span aria-hidden="true">·</span>
                             <span>{article.date}</span>
                           </div>
-                          <span>{t(siteContent.article.minRead(article.readMinutes))}</span>
+                          <div className="flex items-center gap-3">
+                            {isBookmarked(article.slug) ? (
+                              <span className="inline-flex items-center gap-1 text-ink-primary">
+                                <Bookmark className="h-3 w-3 fill-ink-primary" />
+                                <span>Đã gấp góc</span>
+                              </span>
+                            ) : null}
+                            <span>{t(siteContent.article.minRead(article.readMinutes))}</span>
+                          </div>
                         </div>
 
                         <h2 className="mt-3 font-serif text-[22px] font-medium leading-[1.35] tracking-[-0.015em] text-ink-primary sm:text-[24px]">
