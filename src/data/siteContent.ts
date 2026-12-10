@@ -548,8 +548,8 @@ export const siteContent = {
   },
   footer: {
     epigraph: {
-      vi: 'Viết để nhớ, đọc để hiểu.',
-      en: 'Write to remember, read to understand.',
+      vi: 'Viết để giữ sự tỉnh thức khi cả thế giới muốn bạn ngủ yên.',
+      en: 'Write to stay awake when the whole world wants you asleep.',
     },
     colophon: {
       vi: 'Write to Awake',
