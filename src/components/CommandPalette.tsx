@@ -24,7 +24,7 @@ interface PaletteItem {
 }
 
 export function CommandPalette({ isOpen, onClose, onOpen }: CommandPaletteProps) {
-  const { lang, toggleLang, t } = useLanguage()
+  const { lang, t } = useLanguage()
   const { navigate } = useRouter()
   const { publishedArticles, allArticles } = useArticles()
   const { isAuthor, openLoginModal } = useAuth()
@@ -156,26 +156,7 @@ export function CommandPalette({ isOpen, onClose, onOpen }: CommandPaletteProps)
       )
     })
 
-    const allActions: PaletteItem[] = [
-      {
-        id: 'action-lang',
-        group: 'actions',
-        title: t(siteContent.commandPalette.toggleLangAction),
-        meta: lang === 'vi' ? 'VI → EN' : 'EN → VI',
-        onSelect: () => {
-          toggleLang()
-          onClose()
-        },
-      },
-    ]
-
-    const actions = allActions.filter((item) => {
-      if (!normalized) return true
-      return (
-        item.title.toLowerCase().includes(normalized) ||
-        'language english vietnamese'.includes(normalized)
-      )
-    })
+    const actions: PaletteItem[] = []
 
     const authorMatch =
       isAuthor ||
@@ -188,12 +169,8 @@ export function CommandPalette({ isOpen, onClose, onOpen }: CommandPaletteProps)
         id: 'action-author-studio',
         group: 'actions',
         title: isAuthor
-          ? lang === 'vi'
-            ? 'Mở Phòng viết bài (Author Studio)'
-            : 'Open Author Writing Studio'
-          : lang === 'vi'
-            ? 'Đăng nhập Tác giả để viết bài'
-            : 'Author Sign In to Write',
+          ? 'Mở Phòng viết bài'
+          : 'Đăng nhập Tác giả để viết bài',
         meta: isAuthor ? '/studio' : 'LOCK',
         onSelect: () => {
           onClose()
@@ -207,7 +184,7 @@ export function CommandPalette({ isOpen, onClose, onOpen }: CommandPaletteProps)
     }
 
     return [...matchedArticles, ...pages, ...actions]
-  }, [query, lang, navigate, onClose, toggleLang, t, articles, isAuthor, openLoginModal])
+  }, [query, lang, navigate, onClose, t, articles, isAuthor, openLoginModal])
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (items.length === 0) return

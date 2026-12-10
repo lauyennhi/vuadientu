@@ -162,7 +162,7 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
   const [editingOriginalSlug, setEditingOriginalSlug] = useState<string | undefined>(
     initialArticle?.slug
   )
-  const [editorLang, setEditorLang] = useState<Language>('vi')
+  const editorLang: Language = 'vi'
 
   // Metadata fields
   const [indexCode, setIndexCode] = useState<string>(
@@ -292,20 +292,6 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
     if (editorRef.current) {
       editorRef.current.innerHTML = ''
     }
-  }
-
-  // Switch editor canvas HTML cleanly when toggling VI / EN tab inside editor
-  const handleSwitchEditorLang = (nextLang: Language) => {
-    if (nextLang === editorLang) return
-    const currentDomHtml = editorRef.current?.innerHTML ?? ''
-    if (editorLang === 'vi') {
-      setHtmlVi(currentDomHtml)
-      if (editorRef.current) editorRef.current.innerHTML = htmlEn
-    } else {
-      setHtmlEn(currentDomHtml)
-      if (editorRef.current) editorRef.current.innerHTML = htmlVi
-    }
-    setEditorLang(nextLang)
   }
 
   const syncCanvasToState = () => {
@@ -450,8 +436,8 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
 
   const handleSave = (targetStatus: 'published' | 'draft', openAfterSave = false) => {
     const latestCanvas = editorRef.current?.innerHTML ?? ''
-    const rawVi = editorLang === 'vi' ? latestCanvas : htmlVi
-    const rawEn = editorLang === 'en' ? latestCanvas : htmlEn
+    const rawVi = latestCanvas
+    const rawEn = htmlEn || latestCanvas
 
     // Fallback smoothly between VI and EN so single-language writing works immediately!
     const finalTitleVi = titleVi.trim() || titleEn.trim() || 'Trang viết chưa đặt tên'
@@ -889,46 +875,6 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
           <div className="min-w-0 space-y-6">
             {/* Metadata & Layout Configuration Card */}
             <div className="rounded-md border border-hairline bg-surface/65 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3.5">
-                <div className="inline-flex items-center gap-2">
-                  <span className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-muted">
-                    {lang === 'vi' ? 'PHIÊN BẢN NGÔN NGỮ ĐANG SOẠN:' : 'EDITING LANGUAGE TAB:'}
-                  </span>
-                  <div className="inline-flex rounded-md border border-hairline bg-paper p-0.5 font-mono text-[11px]">
-                    <button
-                      id="studio-lang-tab-vi"
-                      type="button"
-                      onClick={() => handleSwitchEditorLang('vi')}
-                      className={`cursor-pointer rounded px-2.5 py-1 transition-colors ${
-                        editorLang === 'vi'
-                          ? 'bg-ink-primary text-paper'
-                          : 'text-ink-muted hover:text-ink-primary'
-                      }`}
-                    >
-                      Tiếng Việt (VI)
-                    </button>
-                    <button
-                      id="studio-lang-tab-en"
-                      type="button"
-                      onClick={() => handleSwitchEditorLang('en')}
-                      className={`cursor-pointer rounded px-2.5 py-1 transition-colors ${
-                        editorLang === 'en'
-                          ? 'bg-ink-primary text-paper'
-                          : 'text-ink-muted hover:text-ink-primary'
-                      }`}
-                    >
-                      English (EN)
-                    </button>
-                  </div>
-                </div>
-
-                <span className="font-mono text-[10.5px] text-ink-muted">
-                  {lang === 'vi'
-                    ? '* Có thể chỉ viết tiếng Việt, bản tiếng Anh sẽ tự đồng bộ nếu để trống.'
-                    : '* If one language is left blank, it gracefully mirrors the other.'}
-                </span>
-              </div>
-
               {/* Row 1: Category, Index, Date, Featured, Cover Image */}
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-4">
                 <div>

@@ -372,8 +372,8 @@ export const siteContent = {
           en: 'Launched Write to Awake',
         },
         note: {
-          vi: 'Dựng trang blog cá nhân song ngữ để lưu bài nghiêm túc hơn.',
-          en: 'Built this bilingual personal blog to archive writings properly.',
+          vi: 'Dựng trang blog cá nhân để lưu bài nghiêm túc hơn.',
+          en: 'Built this personal blog to archive writings properly.',
         },
       },
       {
@@ -482,7 +482,7 @@ export const siteContent = {
     },
     sidebar: {
       directLabel: { vi: 'EMAIL', en: 'EMAIL' },
-      email: 'hello@writetoawake.org',
+      email: 'laclaire.work@gmail.com',
       copyEmail: { vi: 'Chép email', en: 'Copy email' },
       copiedEmail: { vi: 'Đã chép', en: 'Copied' },
       linksLabel: { vi: 'XEM THÊM', en: 'LINKS' },
@@ -552,8 +552,8 @@ export const siteContent = {
       en: 'Write to remember, read to understand.',
     },
     colophon: {
-      vi: 'Write to Awake · Song ngữ Việt / Anh',
-      en: 'Write to Awake · Bilingual VI / EN',
+      vi: 'Write to Awake',
+      en: 'Write to Awake',
     },
   },
 } as const

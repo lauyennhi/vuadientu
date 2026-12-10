@@ -6,14 +6,13 @@ import { useLanguage } from '../context/LanguageContext'
 import { useRouter } from '../context/RouterContext'
 import { siteContent } from '../data/siteContent'
 import { EDITORIAL_EASE } from '../lib/motion'
-import type { Language } from '../types/blog'
 
 interface HeaderProps {
   onOpenSearch: () => void
 }
 
 export function Header({ onOpenSearch }: HeaderProps) {
-  const { lang, setLang, t } = useLanguage()
+  const { lang, t } = useLanguage()
   const { route, navigate } = useRouter()
   const { isAuthor, logout } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -123,40 +122,6 @@ export function Header({ onOpenSearch }: HeaderProps) {
               </button>
             </div>
           ) : null}
-
-          {/* VI / EN Segmented Pill Toggle */}
-          <div
-            role="group"
-            aria-label="Language switcher"
-            className="relative inline-flex items-center rounded-full border border-hairline bg-surface p-[3px] font-mono text-[11px]"
-          >
-            {(['vi', 'en'] as Language[]).map((code) => {
-              const isSelected = lang === code
-              return (
-                <button
-                  key={code}
-                  id={`lang-toggle-${code}`}
-                  type="button"
-                  onClick={() => setLang(code)}
-                  aria-pressed={isSelected}
-                  className={`relative z-10 cursor-pointer rounded-full px-2.5 py-1 font-medium uppercase tracking-[0.06em] transition-colors duration-300 ${
-                    isSelected
-                      ? 'text-paper'
-                      : 'text-ink-muted hover:text-ink-primary'
-                  }`}
-                >
-                  {isSelected ? (
-                    <motion.span
-                      layoutId="lang-pill-active"
-                      transition={{ duration: 0.4, ease: EDITORIAL_EASE }}
-                      className="absolute inset-0 -z-10 rounded-full bg-ink-primary"
-                    />
-                  ) : null}
-                  {code.toUpperCase()}
-                </button>
-              )
-            })}
-          </div>
 
           {/* Quick Search Trigger */}
           <button
