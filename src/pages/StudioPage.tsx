@@ -148,6 +148,8 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
   const { navigate } = useRouter()
   const {
     allArticles,
+    cloudStatus,
+    cloudError,
     saveArticle,
     deleteArticle,
     exportBackupJson,
@@ -441,7 +443,7 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
     }
   }
 
-  const handleSave = (targetStatus: 'published' | 'draft', openAfterSave = false) => {
+  const handleSave = async (targetStatus: 'published' | 'draft', openAfterSave = false) => {
     const latestCanvas = editorRef.current?.innerHTML ?? ''
     const rawVi = latestCanvas
     const rawEn = htmlEn || latestCanvas
@@ -512,21 +514,23 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
       contentWidth,
     }
 
-    saveArticle(articleObj, editingOriginalSlug)
+    const result = await saveArticle(articleObj, editingOriginalSlug)
     setEditingOriginalSlug(slug)
     setHtmlVi(finalBodyVi)
     setHtmlEn(finalBodyEn)
 
-    setSaveBanner(
-      targetStatus === 'published'
-        ? lang === 'vi'
-          ? 'Đã xuất bản bài viết lên trang đọc!'
-          : 'Published to the journal!'
-        : lang === 'vi'
-          ? 'Đã lưu bản nháp riêng tư.'
-          : 'Private draft saved.'
-    )
-    window.setTimeout(() => setSaveBanner(null), 3200)
+    if (result.syncedToCloud) {
+      setSaveBanner(
+        targetStatus === 'published'
+          ? 'Đã xuất bản lên trang đọc và đồng bộ Supabase!'
+          : 'Đã lưu bản nháp lên Supabase!'
+      )
+    } else {
+      setSaveBanner(
+        `Đã lưu tạm trên trình duyệt này (chưa lên Supabase: ${result.cloudError || 'kiểm tra kết nối Supabase'})`
+      )
+    }
+    window.setTimeout(() => setSaveBanner(null), 5000)
 
     if (openAfterSave) {
       navigate(`/blog/${slug}`)
@@ -662,13 +666,22 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
             </div>
             <h1 className="mt-1.5 font-serif text-[28px] font-normal tracking-[-0.02em] text-ink-primary sm:text-[34px]">
               {editingOriginalSlug
-                ? lang === 'vi'
-                  ? 'Chỉnh sửa trang viết'
-                  : 'Editing Writing'
-                : lang === 'vi'
-                  ? 'Soạn trang viết mới'
-                  : 'Compose New Writing'}
+                ? 'Chỉnh sửa trang viết'
+                : 'Soạn trang viết mới'}
             </h1>
+            <div className="mt-1.5 text-[12px] text-ink-muted">
+              {cloudStatus === 'connected' ? (
+                <span>● Supabase đã kết nối — bài viết lưu chung cho mọi thiết bị</span>
+              ) : cloudStatus === 'error' ? (
+                <span className="text-ink-primary">
+                  ⚠ Lỗi Supabase ({cloudError}) — kiểm tra lại file schema.sql trên Supabase
+                </span>
+              ) : (
+                <span className="text-ink-primary">
+                  ○ Chưa cấu hình Supabase trên Vercel — bài viết hiện chỉ lưu trên trình duyệt này
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">

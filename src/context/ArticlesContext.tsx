@@ -19,6 +19,14 @@ import type {
 const CUSTOM_ARTICLES_KEY = 'wta-custom-articles-v1'
 const DELETED_SLUGS_KEY = 'wta-deleted-seed-slugs-v1'
 
+export type CloudSyncStatus = 'connected' | 'not_configured' | 'error'
+
+export interface SaveArticleResult {
+  article: Article
+  syncedToCloud: boolean
+  cloudError?: string
+}
+
 interface SupabaseArticleRow {
   slug: string
   index_code: string
@@ -92,7 +100,9 @@ interface ArticlesContextValue {
   allArticles: Article[]
   publishedArticles: Article[]
   isCloudSynced: boolean
-  saveArticle: (article: Article, previousSlug?: string) => Article
+  cloudStatus: CloudSyncStatus
+  cloudError: string | null
+  saveArticle: (article: Article, previousSlug?: string) => Promise<SaveArticleResult>
   deleteArticle: (slug: string) => void
   exportBackupJson: () => string
   importBackupJson: (rawJson: string) => boolean
@@ -173,25 +183,49 @@ export function blocksToRichHtml(article: Article, lang: 'vi' | 'en'): string {
 export function ArticlesProvider({ children }: { children: ReactNode }) {
   const [customArticles, setCustomArticles] = useState<Article[]>(readCustomArticles)
   const [deletedSeedSlugs, setDeletedSeedSlugs] = useState<string[]>(readDeletedSlugs)
-  const [isCloudSynced, setIsCloudSynced] = useState<boolean>(isSupabaseConfigured)
+  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>(
+    isSupabaseConfigured ? 'connected' : 'not_configured'
+  )
+  const [cloudError, setCloudError] = useState<string | null>(null)
 
-  // Fetch articles from Supabase on startup if configured
+  // Fetch articles from Supabase on startup & safely merge any unsynced local drafts
   useEffect(() => {
-    if (!supabase) return
+    if (!supabase) {
+      setCloudStatus('not_configured')
+      return
+    }
+    const client = supabase
     let active = true
 
-    supabase
+    client
       .from('articles')
       .select('*')
       .order('created_at', { ascending: false })
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
         if (!active) return
-        if (!error && Array.isArray(data)) {
+        if (error) {
+          setCloudStatus('error')
+          setCloudError(error.message)
+          return
+        }
+
+        if (Array.isArray(data)) {
           const remote = (data as SupabaseArticleRow[]).map(rowToArticle)
-          setCustomArticles(remote)
-          setIsCloudSynced(true)
-        } else {
-          setIsCloudSynced(false)
+          const remoteSlugs = new Set(remote.map((r) => r.slug))
+          const localOnly = readCustomArticles().filter(
+            (loc) => !remoteSlugs.has(loc.slug)
+          )
+
+          if (localOnly.length > 0) {
+            await client
+              .from('articles')
+              .upsert(localOnly.map(articleToRow), { onConflict: 'slug' })
+          }
+
+          if (!active) return
+          setCustomArticles([...localOnly, ...remote])
+          setCloudStatus('connected')
+          setCloudError(null)
         }
       })
 
@@ -242,7 +276,7 @@ export function ArticlesProvider({ children }: { children: ReactNode }) {
   }, [allArticles])
 
   const saveArticle = useCallback(
-    (incoming: Article, previousSlug?: string): Article => {
+    async (incoming: Article, previousSlug?: string): Promise<SaveArticleResult> => {
       const finalArticle = { ...incoming, isCustom: true }
 
       setCustomArticles((prev) => {
@@ -275,26 +309,46 @@ export function ArticlesProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // Sync to Supabase in background when configured
-      if (supabase) {
-        const client = supabase
-        void (async () => {
-          if (incoming.featured) {
-            await client
-              .from('articles')
-              .update({ featured: false })
-              .neq('slug', incoming.slug)
-          }
-          if (previousSlug && previousSlug !== incoming.slug) {
-            await client.from('articles').delete().eq('slug', previousSlug)
-          }
-          await client
-            .from('articles')
-            .upsert(articleToRow(finalArticle), { onConflict: 'slug' })
-        })()
+      if (!supabase) {
+        setCloudStatus('not_configured')
+        return {
+          article: finalArticle,
+          syncedToCloud: false,
+          cloudError: 'Chưa cấu hình biến môi trường Supabase trên Vercel.',
+        }
       }
 
-      return finalArticle
+      const client = supabase
+      if (incoming.featured) {
+        await client
+          .from('articles')
+          .update({ featured: false })
+          .neq('slug', incoming.slug)
+      }
+      if (previousSlug && previousSlug !== incoming.slug) {
+        await client.from('articles').delete().eq('slug', previousSlug)
+      }
+
+      const { error } = await client
+        .from('articles')
+        .upsert(articleToRow(finalArticle), { onConflict: 'slug' })
+
+      if (error) {
+        setCloudStatus('error')
+        setCloudError(error.message)
+        return {
+          article: finalArticle,
+          syncedToCloud: false,
+          cloudError: error.message,
+        }
+      }
+
+      setCloudStatus('connected')
+      setCloudError(null)
+      return {
+        article: finalArticle,
+        syncedToCloud: true,
+      }
     },
     []
   )
@@ -348,7 +402,9 @@ export function ArticlesProvider({ children }: { children: ReactNode }) {
     () => ({
       allArticles,
       publishedArticles,
-      isCloudSynced,
+      isCloudSynced: cloudStatus === 'connected',
+      cloudStatus,
+      cloudError,
       saveArticle,
       deleteArticle,
       exportBackupJson,
@@ -358,7 +414,8 @@ export function ArticlesProvider({ children }: { children: ReactNode }) {
     [
       allArticles,
       publishedArticles,
-      isCloudSynced,
+      cloudStatus,
+      cloudError,
       saveArticle,
       deleteArticle,
       exportBackupJson,
