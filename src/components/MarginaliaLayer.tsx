@@ -9,6 +9,7 @@ interface SelectionBubble {
   text: string
   top: number
   left: number
+  isMobileLayout: boolean
 }
 
 interface MarginaliaGroup {
@@ -42,8 +43,10 @@ export function MarginaliaComposer({
 
   const activeQuote = externalQuoteToNote ?? composerQuote
 
-  // Listen for text selection inside the article prose
+  // Listen for text selection on both Desktop (mouseup/keyup) and Mobile (selectionchange/touchend)
   useEffect(() => {
+    let debounceTimer: number | undefined
+
     const handleSelectionCheck = () => {
       const container = proseContainerRef.current
       if (!container) return
@@ -61,13 +64,18 @@ export function MarginaliaComposer({
       }
 
       const text = sel.toString().replace(/\s+/g, ' ').trim()
-      if (text.length < 8 || text.length > 260) {
+      if (text.length < 4 || text.length > 320) {
         setBubble(null)
         return
       }
 
+      const isCoarsePointer =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(pointer: coarse)').matches
+      const isMobileLayout = window.innerWidth < 768 || isCoarsePointer
+
       const rect = range.getBoundingClientRect()
-      if (rect.width === 0 && rect.height === 0) {
+      if (!isMobileLayout && rect.width === 0 && rect.height === 0) {
         setBubble(null)
         return
       }
@@ -81,14 +89,29 @@ export function MarginaliaComposer({
         text,
         top: Math.max(76, rect.top - 46),
         left: clampedLeft,
+        isMobileLayout,
       })
     }
 
+    const scheduleCheck = (delay = 90) => {
+      if (debounceTimer) window.clearTimeout(debounceTimer)
+      debounceTimer = window.setTimeout(handleSelectionCheck, delay)
+    }
+
+    const onSelectionChange = () => scheduleCheck(90)
+    const onTouchEnd = () => scheduleCheck(140)
+
     document.addEventListener('mouseup', handleSelectionCheck)
     document.addEventListener('keyup', handleSelectionCheck)
+    document.addEventListener('touchend', onTouchEnd, { passive: true })
+    document.addEventListener('selectionchange', onSelectionChange)
+
     return () => {
+      if (debounceTimer) window.clearTimeout(debounceTimer)
       document.removeEventListener('mouseup', handleSelectionCheck)
       document.removeEventListener('keyup', handleSelectionCheck)
+      document.removeEventListener('touchend', onTouchEnd)
+      document.removeEventListener('selectionchange', onSelectionChange)
     }
   }, [proseContainerRef])
 
@@ -125,27 +148,36 @@ export function MarginaliaComposer({
 
   return (
     <>
-      {/* Floating pencil button right above highlighted sentence */}
+      {/* Floating pencil button: above selection on desktop, docked at bottom on mobile/touch */}
       <AnimatePresence>
         {bubble && !activeQuote ? (
           <motion.button
             id="marginalia-selection-pill"
             key="selection-pill"
             type="button"
-            initial={{ opacity: 0, y: 6, scale: 0.96 }}
+            initial={{ opacity: 0, y: 8, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 4, scale: 0.96 }}
+            exit={{ opacity: 0, y: 6, scale: 0.96 }}
             transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
+            onPointerDown={(e) => e.preventDefault()}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => openComposerWithText(bubble.text)}
-            style={{
-              top: `${bubble.top}px`,
-              left: `${bubble.left}px`,
-              transform: 'translateX(-50%)',
-            }}
-            className="fixed z-50 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink-primary bg-ink-primary px-3.5 py-1.5 text-[12px] font-medium text-paper shadow-sm transition-colors hover:bg-ink-body"
+            style={
+              bubble.isMobileLayout
+                ? {
+                    bottom: '22px',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                  }
+                : {
+                    top: `${bubble.top}px`,
+                    left: `${bubble.left}px`,
+                    transform: 'translateX(-50%)',
+                  }
+            }
+            className="fixed z-50 inline-flex cursor-pointer items-center gap-2 rounded-full border border-ink-primary bg-ink-primary px-4 py-2 text-[12.5px] font-medium text-paper shadow-md transition-colors hover:bg-ink-body"
           >
-            <Pencil className="h-3 w-3" strokeWidth={1.7} />
+            <Pencil className="h-3.5 w-3.5" strokeWidth={1.7} />
             <span>Ghi chú bên lề</span>
           </motion.button>
         ) : null}
