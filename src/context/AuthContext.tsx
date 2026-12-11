@@ -2,10 +2,12 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
+import { supabase } from '../lib/supabase'
 
 const SESSION_KEY = 'wta-author-session-v1'
 const PASSCODE_KEY = 'wta-author-passcode-v1'
@@ -44,6 +46,28 @@ function readInitialSession(): boolean {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthor, setIsAuthor] = useState<boolean>(readInitialSession)
   const [loginModalOpen, setLoginModalOpen] = useState(false)
+
+  // Sync author passcode from Supabase site_settings if configured
+  useEffect(() => {
+    if (!supabase) return
+    let active = true
+    supabase
+      .from('site_settings')
+      .select('value')
+      .eq('key', 'author_passcode')
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active || error || !data?.value) return
+        try {
+          window.localStorage.setItem(PASSCODE_KEY, String(data.value))
+        } catch {
+          // Ignore storage restrictions
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   const openLoginModal = useCallback(() => {
     setLoginModalOpen(true)
@@ -87,6 +111,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         window.localStorage.setItem(PASSCODE_KEY, cleanNext)
       } catch {
         // Ignore storage restrictions
+      }
+      if (supabase) {
+        void supabase
+          .from('site_settings')
+          .upsert(
+            {
+              key: 'author_passcode',
+              value: cleanNext,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'key' }
+          )
       }
       return true
     },

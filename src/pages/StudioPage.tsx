@@ -42,6 +42,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { useMarginalia } from '../context/MarginaliaContext'
 import { useRouter } from '../context/RouterContext'
 import { categoriesMeta, siteContent } from '../data/siteContent'
+import { uploadMediaDataUrl } from '../lib/supabase'
 import type {
   Article,
   ArticleCategory,
@@ -415,7 +416,8 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
     if (!file) return
     try {
       const dataUrl = await compressImageFile(file)
-      insertFigureImage(dataUrl, imageCaptionInput, imageWidthChoice)
+      const uploadedUrl = await uploadMediaDataUrl(dataUrl, 'inline')
+      insertFigureImage(uploadedUrl || dataUrl, imageCaptionInput, imageWidthChoice)
       setImageCaptionInput('')
       setImageUrlInput('')
       setShowImageDialog(false)
@@ -437,7 +439,8 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
     if (!file) return
     try {
       const dataUrl = await compressImageFile(file, 1400)
-      setCoverImage(dataUrl)
+      const uploadedUrl = await uploadMediaDataUrl(dataUrl, 'covers')
+      setCoverImage(uploadedUrl || dataUrl)
     } finally {
       e.target.value = ''
     }
@@ -1611,7 +1614,8 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
                   if (imgFile) {
                     e.preventDefault()
                     const dataUrl = await compressImageFile(imgFile)
-                    insertFigureImage(dataUrl, '', '100%')
+                    const uploadedUrl = await uploadMediaDataUrl(dataUrl, 'inline')
+                    insertFigureImage(uploadedUrl || dataUrl, '', '100%')
                   }
                 }}
                 onDrop={async (e) => {
@@ -1620,7 +1624,8 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
                   if (imgFile) {
                     e.preventDefault()
                     const dataUrl = await compressImageFile(imgFile)
-                    insertFigureImage(dataUrl, '', '100%')
+                    const uploadedUrl = await uploadMediaDataUrl(dataUrl, 'inline')
+                    insertFigureImage(uploadedUrl || dataUrl, '', '100%')
                   }
                 }}
                 style={{ lineHeight }}
