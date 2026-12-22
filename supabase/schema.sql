@@ -242,3 +242,10 @@ drop policy if exists "Allow delete media" on storage.objects;
 create policy "Allow delete media"
   on storage.objects for delete
   using (bucket_id = 'media');
+
+-- ============================================================================
+-- 8. CẤP QUYỀN TRUY CẬP REST API CHO ROLE anon & authenticated
+-- ============================================================================
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
