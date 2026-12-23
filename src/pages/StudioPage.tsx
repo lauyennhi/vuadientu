@@ -203,6 +203,23 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
   const [contentWidth, setContentWidth] = useState<ContentWidthOption>(
     () => initialArticle?.contentWidth ?? 'standard'
   )
+  const [seriesTitle, setSeriesTitle] = useState<string>(
+    () => initialArticle?.seriesTitle ?? ''
+  )
+  const [episodeNumber, setEpisodeNumber] = useState<string>(() =>
+    initialArticle?.episodeNumber ? String(initialArticle.episodeNumber) : ''
+  )
+
+  const existingSeriesList = (() => {
+    const map = new Map<string, number>()
+    for (const art of allArticles) {
+      const s = art.seriesTitle?.trim()
+      if (!s) continue
+      const ep = art.episodeNumber ?? 0
+      map.set(s, Math.max(map.get(s) ?? 0, ep))
+    }
+    return Array.from(map.entries()).map(([name, maxEp]) => ({ name, maxEp }))
+  })()
 
   // Bilingual text metadata
   const [titleVi, setTitleVi] = useState(() => initialArticle?.title.vi ?? '')
@@ -306,6 +323,8 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
     setCoverPosition(article.coverPosition ?? 50)
     setLineHeight(article.lineHeight ?? '1.8')
     setContentWidth(article.contentWidth ?? 'standard')
+    setSeriesTitle(article.seriesTitle ?? '')
+    setEpisodeNumber(article.episodeNumber ? String(article.episodeNumber) : '')
 
     setTitleVi(article.title.vi)
     setTitleEn(article.title.en)
@@ -337,6 +356,8 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
     setCoverPosition(50)
     setLineHeight('1.8')
     setContentWidth('standard')
+    setSeriesTitle('')
+    setEpisodeNumber('')
     setTitleVi('')
     setTitleEn('')
     setSubtitleVi('')
@@ -590,6 +611,11 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
       coverImage: coverImage || undefined,
       coverMode,
       coverPosition,
+      seriesTitle: seriesTitle.trim() || undefined,
+      episodeNumber:
+        Number.parseInt(episodeNumber, 10) > 0
+          ? Number.parseInt(episodeNumber, 10)
+          : undefined,
       lineHeight,
       contentWidth,
     }
@@ -1282,6 +1308,80 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
                       </span>
                     )}
                   </div>
+                </div>
+              ) : null}
+
+              {/* Story Series & Episode grouping (for Viết để kể) */}
+              {category === 'fiction' || seriesTitle.trim() ? (
+                <div className="mt-4 rounded-md border border-hairline bg-paper p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-ink-muted">
+                      CHIA MỤC TRUYỆN &amp; TẬP (VIẾT ĐỂ KỂ)
+                    </span>
+                    {seriesTitle.trim() ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSeriesTitle('')
+                          setEpisodeNumber('')
+                        }}
+                        className="cursor-pointer font-mono text-[10.5px] text-ink-muted underline hover:text-ink-primary"
+                      >
+                        Bỏ khỏi bộ truyện
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_130px]">
+                    <div>
+                      <input
+                        id="studio-series-title"
+                        type="text"
+                        value={seriesTitle}
+                        onChange={(e) => setSeriesTitle(e.target.value)}
+                        placeholder="Tên bộ truyện (vd: Truyện A — để trống nếu là truyện lẻ)"
+                        className="w-full rounded border border-hairline bg-surface/60 px-3 py-2 text-[13.5px] text-ink-primary placeholder:text-ink-muted focus:border-ink-primary focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <input
+                        id="studio-episode-number"
+                        type="number"
+                        min={1}
+                        value={episodeNumber}
+                        onChange={(e) => setEpisodeNumber(e.target.value)}
+                        placeholder="Tập số (1, 2...)"
+                        className="w-full rounded border border-hairline bg-surface/60 px-3 py-2 font-mono text-[13px] text-ink-primary placeholder:text-ink-muted focus:border-ink-primary focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {existingSeriesList.length > 0 ? (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                        Bộ truyện đã có:
+                      </span>
+                      {existingSeriesList.map((item) => (
+                        <button
+                          key={item.name}
+                          type="button"
+                          onClick={() => {
+                            setSeriesTitle(item.name)
+                            if (!episodeNumber) {
+                              setEpisodeNumber(String(item.maxEp + 1))
+                            }
+                          }}
+                          className={`cursor-pointer rounded border px-2 py-0.5 text-[11.5px] transition-colors ${
+                            seriesTitle.trim() === item.name
+                              ? 'border-ink-primary bg-ink-primary text-paper'
+                              : 'border-hairline bg-surface text-ink-body hover:border-ink-primary/40'
+                          }`}
+                        >
+                          {item.name} · {item.maxEp > 0 ? `${item.maxEp} tập` : 'đã có'}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
 

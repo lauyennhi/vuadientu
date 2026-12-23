@@ -53,8 +53,10 @@ function parseLayoutMeta(raw?: string | null): {
   contentWidth: ContentWidthOption
   coverMode: CoverMode
   coverPosition: number
+  seriesTitle?: string
+  episodeNumber?: number
 } {
-  const [cw, cm, cp] = (raw || 'standard').split('|')
+  const [cw, cm, cp, rawSeries, rawEp] = (raw || 'standard').split('|')
   const contentWidth: ContentWidthOption =
     cw === 'narrow' || cw === 'wide' ? cw : 'standard'
   const coverMode: CoverMode =
@@ -65,7 +67,21 @@ function parseLayoutMeta(raw?: string | null): {
   const coverPosition = Number.isNaN(parsedPos)
     ? 50
     : Math.max(0, Math.min(100, parsedPos))
-  return { contentWidth, coverMode, coverPosition }
+
+  let seriesTitle: string | undefined
+  if (rawSeries) {
+    try {
+      const decoded = decodeURIComponent(rawSeries).trim()
+      if (decoded) seriesTitle = decoded
+    } catch {
+      if (rawSeries.trim()) seriesTitle = rawSeries.trim()
+    }
+  }
+  const parsedEp = Number.parseInt(rawEp ?? '', 10)
+  const episodeNumber =
+    !Number.isNaN(parsedEp) && parsedEp > 0 ? parsedEp : undefined
+
+  return { contentWidth, coverMode, coverPosition, seriesTitle, episodeNumber }
 }
 
 function rowToArticle(row: SupabaseArticleRow): Article {
@@ -90,6 +106,8 @@ function rowToArticle(row: SupabaseArticleRow): Article {
     coverImage: row.cover_image ?? undefined,
     coverMode: layout.coverMode,
     coverPosition: layout.coverPosition,
+    seriesTitle: layout.seriesTitle,
+    episodeNumber: layout.episodeNumber,
     lineHeight: (row.line_height as LineHeightOption) || '1.8',
     contentWidth: layout.contentWidth,
   }
@@ -102,6 +120,13 @@ function articleToRow(article: Article) {
     typeof article.coverPosition === 'number'
       ? Math.max(0, Math.min(100, Math.round(article.coverPosition)))
       : 50
+  const seriesEncoded = article.seriesTitle?.trim()
+    ? encodeURIComponent(article.seriesTitle.trim())
+    : ''
+  const epStr =
+    typeof article.episodeNumber === 'number' && article.episodeNumber > 0
+      ? String(Math.round(article.episodeNumber))
+      : ''
   return {
     slug: article.slug,
     index_code: article.index,
@@ -120,7 +145,7 @@ function articleToRow(article: Article) {
     rich_html: article.richHtml ?? { vi: '', en: '' },
     cover_image: article.coverImage ?? null,
     line_height: article.lineHeight ?? '1.8',
-    content_width: `${cw}|${cm}|${cp}`,
+    content_width: `${cw}|${cm}|${cp}|${seriesEncoded}|${epStr}`,
     updated_at: new Date().toISOString(),
   }
 }

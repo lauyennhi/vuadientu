@@ -273,6 +273,17 @@ export function ArticleDetailPage({ slug }: ArticleDetailPageProps) {
             >
               {catMeta.mono[lang]}
             </button>
+            {article.seriesTitle ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="rounded border border-hairline bg-surface px-2 py-0.5 text-[10.5px] text-ink-primary">
+                  {article.seriesTitle}
+                  {article.episodeNumber
+                    ? ` · Tập ${String(article.episodeNumber).padStart(2, '0')}`
+                    : ''}
+                </span>
+              </>
+            ) : null}
             <span aria-hidden="true">·</span>
             <span>{article.date}</span>
             <span aria-hidden="true">·</span>
@@ -540,6 +551,61 @@ export function ArticleDetailPage({ slug }: ArticleDetailPageProps) {
                 </button>
               </div>
             </div>
+
+            {/* Series Episodes Navigation (for multi-part stories) */}
+            {article.seriesTitle ? (() => {
+              const siblings = allArticles
+                .filter(
+                  (a) =>
+                    (a.status ?? 'published') === 'published' &&
+                    a.seriesTitle?.trim() === article.seriesTitle?.trim()
+                )
+                .sort((a, b) => (a.episodeNumber ?? 999) - (b.episodeNumber ?? 999))
+              if (siblings.length <= 1) return null
+              return (
+                <div className="mt-12 rounded-md border border-hairline bg-surface/60 p-5">
+                  <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-ink-muted">
+                    CÁC TẬP TRONG BỘ: {article.seriesTitle}
+                  </p>
+                  <div className="mt-3 divide-y divide-hairline border-y border-hairline bg-paper">
+                    {siblings.map((ep, idx) => {
+                      const isCurrent = ep.slug === article.slug
+                      const epLabel = ep.episodeNumber
+                        ? `Tập ${String(ep.episodeNumber).padStart(2, '0')}`
+                        : `Tập ${String(idx + 1).padStart(2, '0')}`
+                      return (
+                        <button
+                          key={ep.slug}
+                          type="button"
+                          onClick={() => !isCurrent && navigate(`/blog/${ep.slug}`)}
+                          className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors ${
+                            isCurrent
+                              ? 'bg-surface font-medium text-ink-primary'
+                              : 'cursor-pointer hover:bg-surface/60 text-ink-body'
+                          }`}
+                        >
+                          <span className="truncate text-[14.5px]">
+                            <span className="mr-2.5 font-mono text-[11px] uppercase text-ink-muted">
+                              {epLabel}
+                            </span>
+                            {ep.title[lang]}
+                          </span>
+                          {isCurrent ? (
+                            <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                              Đang đọc
+                            </span>
+                          ) : (
+                            <span className="shrink-0 font-mono text-[12px] text-ink-muted">
+                              →
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })() : null}
 
             {/* Previous / Next Article Navigation */}
             <nav

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { Bookmark, Search, X } from 'lucide-react'
+import { Bookmark, BookOpen, ChevronDown, ChevronRight, Search, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PageTransition } from '../components/PageTransition'
 import { useArticles } from '../context/ArticlesContext'
@@ -8,7 +8,7 @@ import { useMarginalia } from '../context/MarginaliaContext'
 import { useRouter } from '../context/RouterContext'
 import { categoriesMeta, getCategoryMeta, siteContent } from '../data/siteContent'
 import { EDITORIAL_EASE, fadeUpItem, staggerContainer } from '../lib/motion'
-import type { CategoryId } from '../types/blog'
+import type { Article, CategoryId } from '../types/blog'
 
 export function BlogPage() {
   const { lang, t } = useLanguage()
@@ -16,6 +16,7 @@ export function BlogPage() {
   const { publishedArticles: articles } = useArticles()
   const { isBookmarked } = useMarginalia()
   const [searchQuery, setSearchQuery] = useState('')
+  const [collapsedSeries, setCollapsedSeries] = useState<Record<string, boolean>>({})
 
   const categoryCounts = useMemo(() => {
     const counts: Record<CategoryId, number> = {
@@ -41,6 +42,8 @@ export function BlogPage() {
       const catMeta = getCategoryMeta(article.category)
       const haystack = [
         article.index,
+        article.seriesTitle ?? '',
+        article.episodeNumber ? `tập ${article.episodeNumber}` : '',
         article.title.vi,
         article.title.en,
         article.subtitle.vi,
@@ -60,6 +63,38 @@ export function BlogPage() {
       return haystack.includes(q)
     })
   }, [articles, blogCategory, searchQuery])
+
+  const fictionGrouped = useMemo(() => {
+    if (blogCategory !== 'fiction') return null
+    const seriesMap = new Map<string, Article[]>()
+    const standalone: Article[] = []
+
+    for (const art of filteredArticles) {
+      const series = art.seriesTitle?.trim()
+      if (series) {
+        const list = seriesMap.get(series) ?? []
+        list.push(art)
+        seriesMap.set(series, list)
+      } else {
+        standalone.push(art)
+      }
+    }
+
+    if (seriesMap.size === 0) return null
+
+    const seriesList = Array.from(seriesMap.entries()).map(([name, eps]) => ({
+      name,
+      episodes: [...eps].sort(
+        (a, b) => (a.episodeNumber ?? 999) - (b.episodeNumber ?? 999)
+      ),
+    }))
+
+    return { seriesList, standalone }
+  }, [blogCategory, filteredArticles])
+
+  const toggleSeries = (name: string) => {
+    setCollapsedSeries((prev) => ({ ...prev, [name]: !prev[name] }))
+  }
 
   const activeCategoryMeta = getCategoryMeta(blogCategory)
 
@@ -228,6 +263,152 @@ export function BlogPage() {
                   {t(siteContent.blog.resetFilters)}
                 </button>
               </div>
+            ) : fictionGrouped ? (
+              <div className="space-y-8">
+                {/* Story Series Folders */}
+                <div className="space-y-5">
+                  {fictionGrouped.seriesList.map((series) => {
+                    const isCollapsed = Boolean(collapsedSeries[series.name])
+                    return (
+                      <section
+                        key={series.name}
+                        className="overflow-hidden rounded-md border border-hairline bg-paper"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => toggleSeries(series.name)}
+                          className="flex w-full cursor-pointer items-center justify-between gap-4 bg-surface/65 px-5 py-4 text-left transition-colors hover:bg-surface"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <BookOpen
+                              className="h-4 w-4 shrink-0 text-ink-primary"
+                              strokeWidth={1.6}
+                            />
+                            <div className="min-w-0">
+                              <h2 className="truncate font-serif text-[19px] font-medium text-ink-primary">
+                                {series.name}
+                              </h2>
+                              <p className="mt-0.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink-muted">
+                                {series.episodes.length} tập
+                              </p>
+                            </div>
+                          </div>
+                          {isCollapsed ? (
+                            <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4 shrink-0 text-ink-muted" />
+                          )}
+                        </button>
+
+                        {!isCollapsed ? (
+                          <div className="divide-y divide-hairline border-t border-hairline">
+                            {series.episodes.map((ep, idx) => {
+                              const epLabel = ep.episodeNumber
+                                ? `Tập ${String(ep.episodeNumber).padStart(2, '0')}`
+                                : `Tập ${String(idx + 1).padStart(2, '0')}`
+                              return (
+                                <article
+                                  key={ep.slug}
+                                  onClick={() => navigate(`/blog/${ep.slug}`)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault()
+                                      navigate(`/blog/${ep.slug}`)
+                                    }
+                                  }}
+                                  tabIndex={0}
+                                  role="link"
+                                  className="group cursor-pointer px-5 py-5 transition-colors hover:bg-surface/45"
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
+                                    <div className="flex items-center gap-2.5">
+                                      <span className="rounded border border-hairline bg-surface px-2 py-0.5 text-[10.5px] font-medium text-ink-primary">
+                                        {epLabel}
+                                      </span>
+                                      <span>{ep.date}</span>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                      {isBookmarked(ep.slug) ? (
+                                        <span className="inline-flex items-center gap-1 text-ink-primary">
+                                          <Bookmark className="h-3 w-3 fill-ink-primary" />
+                                          <span>Đã gấp góc</span>
+                                        </span>
+                                      ) : null}
+                                      <span>
+                                        {t(siteContent.article.minRead(ep.readMinutes))}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <h3 className="mt-2.5 font-serif text-[19px] font-medium leading-[1.35] text-ink-primary">
+                                    <span className="group-ink-underline">
+                                      {ep.title[lang]}
+                                    </span>
+                                  </h3>
+                                  {ep.excerpt[lang] ? (
+                                    <p className="mt-1.5 text-[14.5px] leading-[1.7] text-ink-body">
+                                      {ep.excerpt[lang]}
+                                    </p>
+                                  ) : null}
+                                </article>
+                              )
+                            })}
+                          </div>
+                        ) : null}
+                      </section>
+                    )
+                  })}
+                </div>
+
+                {/* Standalone Short Stories */}
+                {fictionGrouped.standalone.length > 0 ? (
+                  <div>
+                    <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.12em] text-ink-muted">
+                      Truyện ngắn lẻ
+                    </p>
+                    <div className="divide-y divide-hairline border-y border-hairline">
+                      {fictionGrouped.standalone.map((article) => {
+                        const cat = getCategoryMeta(article.category)
+                        return (
+                          <article
+                            key={article.slug}
+                            onClick={() => navigate(`/blog/${article.slug}`)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault()
+                                navigate(`/blog/${article.slug}`)
+                              }
+                            }}
+                            tabIndex={0}
+                            role="link"
+                            className="group cursor-pointer py-7 transition-colors duration-300 hover:bg-surface/65 sm:px-4"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
+                              <div className="flex items-center gap-3">
+                                <span className="text-ink-primary">{article.index}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{cat.mono[lang]}</span>
+                                <span aria-hidden="true">·</span>
+                                <span>{article.date}</span>
+                              </div>
+                              <span>
+                                {t(siteContent.article.minRead(article.readMinutes))}
+                              </span>
+                            </div>
+                            <h2 className="mt-3 font-serif text-[22px] font-medium leading-[1.35] text-ink-primary">
+                              <span className="group-ink-underline">
+                                {article.title[lang]}
+                              </span>
+                            </h2>
+                            <p className="mt-2.5 text-[15.5px] leading-[1.75] text-ink-body">
+                              {article.excerpt[lang]}
+                            </p>
+                          </article>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
             ) : (
               <motion.div
                 key={`${blogCategory}-${searchQuery}`}
@@ -255,10 +436,21 @@ export function BlogPage() {
                     >
                       <div className="transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1">
                         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink-muted">
-                          <div className="flex items-center gap-3">
+                          <div className="flex flex-wrap items-center gap-3">
                             <span className="text-ink-primary">{article.index}</span>
                             <span aria-hidden="true">·</span>
                             <span>{cat.mono[lang]}</span>
+                            {article.seriesTitle ? (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="rounded border border-hairline bg-surface px-1.5 py-0.5 text-[10px] text-ink-primary">
+                                  {article.seriesTitle}
+                                  {article.episodeNumber
+                                    ? ` · Tập ${String(article.episodeNumber).padStart(2, '0')}`
+                                    : ''}
+                                </span>
+                              </>
+                            ) : null}
                             <span aria-hidden="true">·</span>
                             <span>{article.date}</span>
                           </div>

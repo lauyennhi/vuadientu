@@ -64,6 +64,8 @@ export interface Article {
   coverImage?: string
   coverMode?: CoverMode
   coverPosition?: number
+  seriesTitle?: string
+  episodeNumber?: number
   lineHeight?: LineHeightOption
   contentWidth?: ContentWidthOption
 }
