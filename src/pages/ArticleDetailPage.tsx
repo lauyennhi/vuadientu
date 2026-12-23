@@ -297,15 +297,32 @@ export function ArticleDetailPage({ slug }: ArticleDetailPageProps) {
             </p>
           ) : null}
 
-          {article.coverImage ? (
-            <figure className="mt-8 overflow-hidden rounded-md border border-hairline bg-surface">
-              <img
-                src={article.coverImage}
-                alt={article.title[lang]}
-                className="max-h-[460px] w-full object-cover"
-              />
-            </figure>
-          ) : null}
+          {article.coverImage ? (() => {
+            const coverMode = article.coverMode ?? 'full'
+            const coverPos = article.coverPosition ?? 50
+            const coverClass =
+              coverMode === 'full'
+                ? 'h-auto w-full object-contain'
+                : coverMode === 'compact'
+                  ? 'h-[260px] w-full object-cover sm:h-[280px]'
+                  : coverMode === 'tall'
+                    ? 'h-[440px] w-full object-cover sm:h-[580px]'
+                    : 'h-[340px] w-full object-cover sm:h-[420px]'
+            return (
+              <figure className="mt-8 overflow-hidden rounded-md border border-hairline bg-surface">
+                <img
+                  src={article.coverImage}
+                  alt={article.title[lang]}
+                  style={
+                    coverMode === 'full'
+                      ? undefined
+                      : { objectPosition: `50% ${coverPos}%` }
+                  }
+                  className={coverClass}
+                />
+              </figure>
+            )
+          })() : null}
         </header>
 
         {/* Modest 10-second summary trigger & folded-corner slow-read note */}

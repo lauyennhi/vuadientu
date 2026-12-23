@@ -47,6 +47,7 @@ import type {
   Article,
   ArticleCategory,
   ContentWidthOption,
+  CoverMode,
   Language,
   LineHeightOption,
 } from '../types/blog'
@@ -190,6 +191,12 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
   const [coverImage, setCoverImage] = useState<string>(
     () => initialArticle?.coverImage ?? ''
   )
+  const [coverMode, setCoverMode] = useState<CoverMode>(
+    () => initialArticle?.coverMode ?? 'full'
+  )
+  const [coverPosition, setCoverPosition] = useState<number>(
+    () => initialArticle?.coverPosition ?? 50
+  )
   const [lineHeight, setLineHeight] = useState<LineHeightOption>(
     () => initialArticle?.lineHeight ?? '1.8'
   )
@@ -295,6 +302,8 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
     setDateStr(article.date)
     setFeatured(Boolean(article.featured))
     setCoverImage(article.coverImage ?? '')
+    setCoverMode(article.coverMode ?? 'full')
+    setCoverPosition(article.coverPosition ?? 50)
     setLineHeight(article.lineHeight ?? '1.8')
     setContentWidth(article.contentWidth ?? 'standard')
 
@@ -324,6 +333,8 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
     setDateStr(formatTodayDotDate())
     setFeatured(false)
     setCoverImage('')
+    setCoverMode('full')
+    setCoverPosition(50)
     setLineHeight('1.8')
     setContentWidth('standard')
     setTitleVi('')
@@ -577,6 +588,8 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
         en: finalBodyEn,
       },
       coverImage: coverImage || undefined,
+      coverMode,
+      coverPosition,
       lineHeight,
       contentWidth,
     }
@@ -1174,14 +1187,101 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
                 </div>
               </div>
 
-              {/* Cover Preview if uploaded */}
+              {/* Cover Preview & Size / Vertical Position Controls */}
               {coverImage ? (
-                <div className="mt-4 overflow-hidden rounded-md border border-hairline bg-paper p-2">
-                  <img
-                    src={coverImage}
-                    alt="Cover preview"
-                    className="max-h-56 w-full rounded object-cover"
-                  />
+                <div className="mt-4 space-y-3 rounded-md border border-hairline bg-paper p-3">
+                  <div className="overflow-hidden rounded border border-hairline bg-surface">
+                    <img
+                      src={coverImage}
+                      alt="Cover preview"
+                      style={
+                        coverMode === 'full'
+                          ? undefined
+                          : { objectPosition: `50% ${coverPosition}%` }
+                      }
+                      className={
+                        coverMode === 'full'
+                          ? 'mx-auto max-h-80 w-full object-contain'
+                          : coverMode === 'compact'
+                            ? 'h-36 w-full object-cover'
+                            : coverMode === 'tall'
+                              ? 'h-72 w-full object-cover'
+                              : 'h-52 w-full object-cover'
+                      }
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
+                        Khung ảnh:
+                      </span>
+                      {(
+                        [
+                          { id: 'full', label: 'Nguyên ảnh' },
+                          { id: 'compact', label: 'Gọn' },
+                          { id: 'medium', label: 'Vừa' },
+                          { id: 'tall', label: 'Cao' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setCoverMode(opt.id)}
+                          className={`cursor-pointer rounded border px-2.5 py-1 text-[11.5px] transition-colors ${
+                            coverMode === opt.id
+                              ? 'border-ink-primary bg-ink-primary text-paper'
+                              : 'border-hairline bg-surface text-ink-body hover:border-ink-primary/40'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {coverMode !== 'full' ? (
+                      <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:min-w-[240px]">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
+                          Lên / xuống:
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={coverPosition}
+                          onChange={(e) =>
+                            setCoverPosition(Number.parseInt(e.target.value, 10))
+                          }
+                          aria-label="Vị trí ảnh bìa lên xuống"
+                          className="h-1.5 w-28 cursor-pointer accent-ink-primary sm:w-36"
+                        />
+                        <div className="flex items-center gap-1">
+                          {[
+                            { label: 'Trên', val: 0 },
+                            { label: 'Giữa', val: 50 },
+                            { label: 'Dưới', val: 100 },
+                          ].map((preset) => (
+                            <button
+                              key={preset.val}
+                              type="button"
+                              onClick={() => setCoverPosition(preset.val)}
+                              className={`cursor-pointer rounded border px-2 py-0.5 text-[11px] transition-colors ${
+                                coverPosition === preset.val
+                                  ? 'border-ink-primary bg-ink-primary text-paper'
+                                  : 'border-hairline bg-surface text-ink-muted hover:text-ink-primary'
+                              }`}
+                            >
+                              {preset.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <span className="text-[11.5px] text-ink-muted">
+                        Hiển thị đủ 100% ảnh gốc, không bị cắt.
+                      </span>
+                    )}
+                  </div>
                 </div>
               ) : null}
 

@@ -13,6 +13,7 @@ import type {
   Article,
   ArticleCategory,
   ContentWidthOption,
+  CoverMode,
   LineHeightOption,
 } from '../types/blog'
 
@@ -48,7 +49,27 @@ interface SupabaseArticleRow {
   content_width?: string | null
 }
 
+function parseLayoutMeta(raw?: string | null): {
+  contentWidth: ContentWidthOption
+  coverMode: CoverMode
+  coverPosition: number
+} {
+  const [cw, cm, cp] = (raw || 'standard').split('|')
+  const contentWidth: ContentWidthOption =
+    cw === 'narrow' || cw === 'wide' ? cw : 'standard'
+  const coverMode: CoverMode =
+    cm === 'compact' || cm === 'medium' || cm === 'tall' || cm === 'full'
+      ? cm
+      : 'full'
+  const parsedPos = Number.parseInt(cp ?? '', 10)
+  const coverPosition = Number.isNaN(parsedPos)
+    ? 50
+    : Math.max(0, Math.min(100, parsedPos))
+  return { contentWidth, coverMode, coverPosition }
+}
+
 function rowToArticle(row: SupabaseArticleRow): Article {
+  const layout = parseLayoutMeta(row.content_width)
   return {
     index: row.index_code || '01',
     slug: row.slug,
@@ -67,12 +88,20 @@ function rowToArticle(row: SupabaseArticleRow): Article {
     blocks: Array.isArray(row.blocks) ? row.blocks : [],
     richHtml: row.rich_html ?? undefined,
     coverImage: row.cover_image ?? undefined,
+    coverMode: layout.coverMode,
+    coverPosition: layout.coverPosition,
     lineHeight: (row.line_height as LineHeightOption) || '1.8',
-    contentWidth: (row.content_width as ContentWidthOption) || 'standard',
+    contentWidth: layout.contentWidth,
   }
 }
 
 function articleToRow(article: Article) {
+  const cw = article.contentWidth ?? 'standard'
+  const cm = article.coverMode ?? 'full'
+  const cp =
+    typeof article.coverPosition === 'number'
+      ? Math.max(0, Math.min(100, Math.round(article.coverPosition)))
+      : 50
   return {
     slug: article.slug,
     index_code: article.index,
@@ -91,7 +120,7 @@ function articleToRow(article: Article) {
     rich_html: article.richHtml ?? { vi: '', en: '' },
     cover_image: article.coverImage ?? null,
     line_height: article.lineHeight ?? '1.8',
-    content_width: article.contentWidth ?? 'standard',
+    content_width: `${cw}|${cm}|${cp}`,
     updated_at: new Date().toISOString(),
   }
 }

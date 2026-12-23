@@ -42,6 +42,7 @@ export type ArticleBlock =
 
 export type LineHeightOption = '1.5' | '1.8' | '2.1'
 export type ContentWidthOption = 'narrow' | 'standard' | 'wide'
+export type CoverMode = 'full' | 'compact' | 'medium' | 'tall'
 
 export interface Article {
   index: string
@@ -61,6 +62,8 @@ export interface Article {
   blocks: ArticleBlock[]
   richHtml?: Localized<string>
   coverImage?: string
+  coverMode?: CoverMode
+  coverPosition?: number
   lineHeight?: LineHeightOption
   contentWidth?: ContentWidthOption
 }
