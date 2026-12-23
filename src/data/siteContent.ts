@@ -10,8 +10,8 @@ export interface CategoryMeta {
 export const categoriesMeta: CategoryMeta[] = [
   {
     id: 'all',
-    label: { vi: 'Tổng', en: 'All' },
-    mono: { vi: 'TỔNG', en: 'ALL' },
+    label: { vi: 'Tất cả', en: 'All' },
+    mono: { vi: 'TẤT CẢ', en: 'ALL' },
     description: {
       vi: 'Toàn bộ bài viết theo thời gian.',
       en: 'All posts in chronological order.',
@@ -19,17 +19,17 @@ export const categoriesMeta: CategoryMeta[] = [
   },
   {
     id: 'philosophy',
-    label: { vi: 'Triết', en: 'Philosophy' },
-    mono: { vi: 'TRIẾT', en: 'PHILOSOPHY' },
+    label: { vi: 'Viết để tỉnh thức', en: 'Write to Awake' },
+    mono: { vi: 'VIẾT ĐỂ TỈNH THỨC', en: 'WRITE TO AWAKE' },
     description: {
-      vi: 'Vài câu hỏi về thời gian, lựa chọn và cách sống.',
+      vi: 'Những câu hỏi về thời gian, lựa chọn và cách sống.',
       en: 'Questions on time, choices, and how we live.',
     },
   },
   {
     id: 'psychology',
-    label: { vi: 'Tâm', en: 'Mind' },
-    mono: { vi: 'TÂM', en: 'MIND' },
+    label: { vi: 'Viết để hiểu mình', en: 'Write to Know' },
+    mono: { vi: 'VIẾT ĐỂ HIỂU MÌNH', en: 'WRITE TO KNOW' },
     description: {
       vi: 'Ghi chép về cảm xúc, thói quen và sự một mình.',
       en: 'Notes on emotions, habits, and solitude.',
@@ -37,19 +37,19 @@ export const categoriesMeta: CategoryMeta[] = [
   },
   {
     id: 'essays',
-    label: { vi: 'Đời', en: 'Life' },
-    mono: { vi: 'ĐỜI', en: 'LIFE' },
+    label: { vi: 'Viết để nhớ', en: 'Write to Remember' },
+    mono: { vi: 'VIẾT ĐỂ NHỚ', en: 'WRITE TO REMEMBER' },
     description: {
-      vi: 'Chuyện thường ngày, sách đọc và những buổi sáng chậm.',
+      vi: 'Chuyện thường ngày, sách đọc và những ngày trôi qua.',
       en: 'Daily life, books, and quiet mornings.',
     },
   },
   {
     id: 'fiction',
-    label: { vi: 'Truyện', en: 'Stories' },
-    mono: { vi: 'TRUYỆN', en: 'STORIES' },
+    label: { vi: 'Viết để kể', en: 'Write to Tell' },
+    mono: { vi: 'VIẾT ĐỂ KỂ', en: 'WRITE TO TELL' },
     description: {
-      vi: 'Vài truyện ngắn hư cấu.',
+      vi: 'Những câu chuyện ngắn và mảnh ghép hư cấu.',
       en: 'Short fiction.',
     },
   },
@@ -167,8 +167,8 @@ export const siteContent = {
       en: 'Writings',
     },
     subtitle: {
-      vi: 'Triết, Tâm, Đời và Truyện.',
-      en: 'Philosophy, Mind, Life, and Stories.',
+      vi: 'Những trang viết chậm.',
+      en: 'Slow writings.',
     },
     categoriesHeading: {
       vi: 'CHUYÊN MỤC',
@@ -207,7 +207,7 @@ export const siteContent = {
       en: 'No matching posts.',
     },
     emptySubtitle: {
-      vi: 'Thử đổi từ khóa hoặc chọn lại mục Tổng.',
+      vi: 'Thử đổi từ khóa hoặc chọn lại mục Tất cả.',
       en: 'Try another keyword or switch back to All.',
     },
     resetFilters: {
@@ -489,7 +489,7 @@ export const siteContent = {
       links: [
         {
           label: { vi: 'Bài viết', en: 'Blog' },
-          sub: { vi: 'Triết, Tâm, Đời & Truyện', en: 'Philosophy, Mind, Life & Stories' },
+          sub: { vi: 'Những trang viết chậm', en: 'Slow writings' },
           action: 'blog' as const,
         },
         {
