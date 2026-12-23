@@ -53,6 +53,9 @@ export function HomePage() {
               variants={fadeUpItem}
               className="whitespace-pre-line font-serif text-[34px] font-normal leading-[1.24] tracking-[-0.025em] text-ink-primary sm:text-[46px] md:text-[54px]"
             >
+              <span className="mb-4 block font-mono text-[11px] uppercase tracking-[0.14em] text-ink-muted">
+                Write to Awake
+              </span>
               {t(siteContent.home.manifesto)}
             </motion.h1>
 

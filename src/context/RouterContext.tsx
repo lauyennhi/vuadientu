@@ -108,7 +108,10 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   // Sync document.title for SEO & browser tab clarity across routes and languages
   useEffect(() => {
     const brand = 'Write to Awake'
-    let title = `${brand} — ${siteContent.meta.tagline[lang]}`
+    let title =
+      lang === 'vi'
+        ? `${brand} — Viết để tỉnh thức & Suy ngẫm`
+        : `${brand} — ${siteContent.meta.tagline[lang]}`
 
     if (route.page === 'about') {
       title = `${siteContent.nav.about[lang]} — ${brand}`
