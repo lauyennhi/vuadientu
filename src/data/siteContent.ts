@@ -18,30 +18,30 @@ export const categoriesMeta: CategoryMeta[] = [
     },
   },
   {
-    id: 'philosophy',
-    label: { vi: 'Viết để tỉnh thức', en: 'Write to Awake' },
-    mono: { vi: 'VIẾT ĐỂ TỈNH THỨC', en: 'WRITE TO AWAKE' },
-    description: {
-      vi: 'Những câu hỏi về thời gian, lựa chọn và cách sống.',
-      en: 'Questions on time, choices, and how we live.',
-    },
-  },
-  {
     id: 'psychology',
-    label: { vi: 'Viết để hiểu mình', en: 'Write to Know' },
-    mono: { vi: 'VIẾT ĐỂ HIỂU MÌNH', en: 'WRITE TO KNOW' },
+    label: { vi: 'Viết để lắng', en: 'Write to Listen' },
+    mono: { vi: 'VIẾT ĐỂ LẮNG', en: 'WRITE TO LISTEN' },
     description: {
-      vi: 'Ghi chép về cảm xúc, thói quen và sự một mình.',
-      en: 'Notes on emotions, habits, and solitude.',
+      vi: 'Những khoảng tĩnh lặng, chiêm nghiệm và điều rút ra sau những ngày chậm lại.',
+      en: 'Quiet pauses, reflections, and what settles after slowing down.',
     },
   },
   {
     id: 'essays',
-    label: { vi: 'Viết để nhớ', en: 'Write to Remember' },
-    mono: { vi: 'VIẾT ĐỂ NHỚ', en: 'WRITE TO REMEMBER' },
+    label: { vi: 'Viết cho vui', en: 'Write for Fun' },
+    mono: { vi: 'VIẾT CHO VUI', en: 'WRITE FOR FUN' },
     description: {
-      vi: 'Chuyện thường ngày, sách đọc và những ngày trôi qua.',
-      en: 'Daily life, books, and quiet mornings.',
+      vi: 'Chuyện đời thường, góc nhìn tếu táo, châm biếm nhẹ và tự trào.',
+      en: 'Everyday stories, playful takes, gentle satire, and self-humor.',
+    },
+  },
+  {
+    id: 'philosophy',
+    label: { vi: 'Viết để hiểu', en: 'Write to Understand' },
+    mono: { vi: 'VIẾT ĐỂ HIỂU', en: 'WRITE TO UNDERSTAND' },
+    description: {
+      vi: 'Tri thức, sách đọc, tâm lý, triết học và những kiến thức mình gom góp được.',
+      en: 'Ideas, books, psychology, philosophy, and notes gathered along the way.',
     },
   },
   {
@@ -49,8 +49,8 @@ export const categoriesMeta: CategoryMeta[] = [
     label: { vi: 'Viết để kể', en: 'Write to Tell' },
     mono: { vi: 'VIẾT ĐỂ KỂ', en: 'WRITE TO TELL' },
     description: {
-      vi: 'Những câu chuyện ngắn và mảnh ghép hư cấu.',
-      en: 'Short fiction.',
+      vi: 'Những truyện ngắn, mảnh ghép hư cấu và các nhân vật mình tạo ra.',
+      en: 'Short stories, fragments of fiction, and invented characters.',
     },
   },
 ]
