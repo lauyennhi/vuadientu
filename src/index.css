@@ -134,6 +134,17 @@
   margin-bottom: 1.35em;
 }
 
+.rich-editorial-content strong,
+.rich-editorial-content b {
+  font-weight: 700;
+  color: #111111;
+}
+
+.rich-editorial-content em,
+.rich-editorial-content i {
+  font-style: italic;
+}
+
 .rich-editorial-content h1 {
   font-family: var(--font-serif);
   font-size: 2rem;

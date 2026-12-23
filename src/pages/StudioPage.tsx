@@ -242,12 +242,49 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
   const coverImageInputRef = useRef<HTMLInputElement>(null)
   const backupImportRef = useRef<HTMLInputElement>(null)
 
+  // Active inline format states for toolbar highlight
+  const [activeFormats, setActiveFormats] = useState({
+    bold: false,
+    italic: false,
+    underline: false,
+    strikeThrough: false,
+  })
+
   // Populate contentEditable DOM on initial mount when editing an existing article
   useEffect(() => {
     if (editorRef.current && htmlVi) {
       editorRef.current.innerHTML = htmlVi
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Continuously track text selection on iOS/iPadOS (where touch handles don't fire mouseup/keyup)
+  useEffect(() => {
+    const handleSelectionChange = () => {
+      const sel = window.getSelection()
+      if (!sel || sel.rangeCount === 0 || !editorRef.current) return
+      if (
+        editorRef.current.contains(sel.anchorNode) ||
+        editorRef.current.contains(sel.focusNode)
+      ) {
+        savedRangeRef.current = sel.getRangeAt(0).cloneRange()
+        try {
+          setActiveFormats({
+            bold: document.queryCommandState('bold'),
+            italic: document.queryCommandState('italic'),
+            underline: document.queryCommandState('underline'),
+            strikeThrough: document.queryCommandState('strikeThrough'),
+          })
+        } catch {
+          // Ignore browsers that throw on queryCommandState
+        }
+      }
+    }
+
+    document.addEventListener('selectionchange', handleSelectionChange)
+    return () => {
+      document.removeEventListener('selectionchange', handleSelectionChange)
+    }
   }, [])
 
   // Load article into form when selecting an existing post
@@ -315,26 +352,53 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
 
   const rememberSelection = () => {
     const sel = window.getSelection()
-    if (sel && sel.rangeCount > 0 && editorRef.current?.contains(sel.anchorNode)) {
+    if (
+      sel &&
+      sel.rangeCount > 0 &&
+      editorRef.current &&
+      (editorRef.current.contains(sel.anchorNode) ||
+        editorRef.current.contains(sel.focusNode))
+    ) {
       savedRangeRef.current = sel.getRangeAt(0).cloneRange()
     }
   }
 
   const restoreSelection = () => {
-    editorRef.current?.focus()
+    const editor = editorRef.current
+    if (!editor) return
+    editor.focus({ preventScroll: true })
     const sel = window.getSelection()
     if (sel && savedRangeRef.current) {
-      sel.removeAllRanges()
-      sel.addRange(savedRangeRef.current)
+      try {
+        sel.removeAllRanges()
+        sel.addRange(savedRangeRef.current)
+      } catch {
+        // Ignore detached range errors
+      }
     }
   }
 
   const execFormat = (command: string, value?: string) => {
     restoreSelection()
-    document.execCommand('styleWithCSS', false, 'true')
+    const useCss = !['bold', 'italic', 'underline', 'strikeThrough'].includes(command)
+    try {
+      document.execCommand('styleWithCSS', false, useCss ? 'true' : 'false')
+    } catch {
+      // Ignore on browsers that don't support styleWithCSS
+    }
     document.execCommand(command, false, value)
     syncCanvasToState()
     rememberSelection()
+    try {
+      setActiveFormats({
+        bold: document.queryCommandState('bold'),
+        italic: document.queryCommandState('italic'),
+        underline: document.queryCommandState('underline'),
+        strikeThrough: document.queryCommandState('strikeThrough'),
+      })
+    } catch {
+      // Ignore
+    }
   }
 
   const applyCustomFontSize = (px: string) => {
@@ -1276,9 +1340,14 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
                   id="toolbar-bold"
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
+                  onTouchStart={() => rememberSelection()}
                   onClick={() => execFormat('bold')}
                   title={lang === 'vi' ? 'In đậm (Ctrl+B)' : 'Bold'}
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-transparent text-ink-primary hover:border-hairline hover:bg-surface"
+                  className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border transition-colors ${
+                    activeFormats.bold
+                      ? 'border-ink-primary bg-ink-primary text-paper'
+                      : 'border-transparent text-ink-primary hover:border-hairline hover:bg-surface'
+                  }`}
                 >
                   <Bold className="h-3.5 w-3.5" strokeWidth={2} />
                 </button>
@@ -1287,9 +1356,14 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
                   id="toolbar-italic"
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
+                  onTouchStart={() => rememberSelection()}
                   onClick={() => execFormat('italic')}
                   title={lang === 'vi' ? 'In nghiêng (Ctrl+I)' : 'Italic'}
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-transparent text-ink-primary hover:border-hairline hover:bg-surface"
+                  className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border transition-colors ${
+                    activeFormats.italic
+                      ? 'border-ink-primary bg-ink-primary text-paper'
+                      : 'border-transparent text-ink-primary hover:border-hairline hover:bg-surface'
+                  }`}
                 >
                   <Italic className="h-3.5 w-3.5" strokeWidth={1.8} />
                 </button>
@@ -1298,9 +1372,14 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
                   id="toolbar-underline"
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
+                  onTouchStart={() => rememberSelection()}
                   onClick={() => execFormat('underline')}
                   title={lang === 'vi' ? 'Gạch chân (Ctrl+U)' : 'Underline'}
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-transparent text-ink-primary hover:border-hairline hover:bg-surface"
+                  className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border transition-colors ${
+                    activeFormats.underline
+                      ? 'border-ink-primary bg-ink-primary text-paper'
+                      : 'border-transparent text-ink-primary hover:border-hairline hover:bg-surface'
+                  }`}
                 >
                   <Underline className="h-3.5 w-3.5" strokeWidth={1.8} />
                 </button>
@@ -1308,9 +1387,14 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
+                  onTouchStart={() => rememberSelection()}
                   onClick={() => execFormat('strikeThrough')}
                   title={lang === 'vi' ? 'Gạch ngang chữ' : 'Strikethrough'}
-                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-transparent text-ink-primary hover:border-hairline hover:bg-surface"
+                  className={`inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border transition-colors ${
+                    activeFormats.strikeThrough
+                      ? 'border-ink-primary bg-ink-primary text-paper'
+                      : 'border-transparent text-ink-primary hover:border-hairline hover:bg-surface'
+                  }`}
                 >
                   <Strikethrough className="h-3.5 w-3.5" strokeWidth={1.8} />
                 </button>
@@ -1604,10 +1688,8 @@ export function StudioPage({ initialEditSlug }: StudioPageProps) {
                 onInput={syncCanvasToState}
                 onKeyUp={rememberSelection}
                 onMouseUp={rememberSelection}
-                onBlur={() => {
-                  rememberSelection()
-                  syncCanvasToState()
-                }}
+                onTouchEnd={rememberSelection}
+                onBlur={syncCanvasToState}
                 onPaste={async (e) => {
                   const files = Array.from(e.clipboardData?.files || [])
                   const imgFile = files.find((f) => f.type.startsWith('image/'))
